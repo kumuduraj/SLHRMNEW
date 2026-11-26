@@ -455,7 +455,9 @@ frappe, erpnext and hrms will be upgraded later; SLHRM must survive that untouch
   (v0.4.1) and "two sessions on D → first + warning" CONFIRMED by Raj 2026-11-17. All 118 Active employees OT-eligible since 2026-11-17 (bulk tick);
   Shakila's draft marker k84gtoi0mq (DUTCHPUB 2026-10-02) re-loaded with punch sessions (not submitted). Devices show Online / Delayed / Offline; Sync Now is live (Shakila
   already uses it).
-- **Employees:** 118 active — DUTCHPUB 45, FORTFUSION 35, BRITISHPUB 22, ALIYA 16. No DEMO data. No user logins
+- **Employees (2026-11-26):** 70 Active — FORTFUSION 30, BRITISHPUB 18, DUTCHPUB 14, ALIYA 8 — + 4 Inactive DUTCHPUB kept
+  because they still punch (HR-EMP-00056 / -00133 / -00137 / -00138, HR to check). 44 other Inactive employees deleted
+  with their 0-amount package + SSA (Deleted Document copies kept; backup 20261126_154601). No DEMO data. No user logins
   yet (prod has no outgoing email → temporary passwords). 3 DUTCHPUB employees created from device users with
   placeholder data (HR-EMP-00155 Raveesha 3095, -00156 Dilith 501, -00157 Buddhika Rupasinghe 575; Comment on each).
 - **Payroll (v0.1.0–v0.2.2):** "Standard Staff Structure" (every payslip line, zeros kept; the only active structure —
@@ -788,6 +790,8 @@ frappe, erpnext and hrms will be upgraded later; SLHRM must survive that untouch
   Pages Attendance Dashboard / Calendar, reports Unmatched Device Users / Device Users Other Branch; code role lists:
   MAP_ROLES, SYNC_ROLES, dashboard / calendar READ_ROLES, Employee Checkin UNRESTRICTED_ROLES, marker on_trash, JS can_sync.
   Not included: payroll, salary, leave, recruitment (Employee Onboarding needs an existing Job Applicant + Job Offer — HRMS rule).
+- **Deleting an employee with a package:** SSA.slhrm_package_link and package.current_ssa link both ways (LinkExistsError) →
+  clear package.current_ssa, cancel + delete the SSA, then delete the package, then the Employee.
 - **Custom DocPerm rule (again):** Frappe uses ONLY Custom DocPerm rows once one exists → every doctype that gets a fixture row
   must be in `install.SUPERVISOR_READ_DOCTYPES` AND have its standard rows copied by a **pre_model_sync patch** before the
   fixture sync (`after_migrate` runs too late). A doctype added later needs a NEW patch (patches run once) — see
