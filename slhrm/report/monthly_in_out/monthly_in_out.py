@@ -69,10 +69,14 @@ def execute(filters=None):
                 # IN and OUT are the same tap (double / triple press): there is no OUT
                 c.update(out_time=None, out_next_day=0, worked_hours=0, calc_ot=0, short_hours=0,
                          warning="; ".join(x for x in (_("Single tap only — missing OUT"), c.get("warning")) if x))
-            row.update(source=_("Punches (not marked)"), status=_("Present") if has else ("" if is_holiday else _("No punch")),
+            carried = not has and row.punch_count  # punches today, but all in a session that started on an earlier day
+            row.update(source=_("Punches (not marked)"),
+                       status=_("Present") if has else ("" if is_holiday or carried else _("No punch")),
                        in_time=(c.get("in_time") or "")[:5], out_time=((c.get("out_time") or "")[:5] + (" (+1)" if c.get("out_next_day") else "")) if c.get("out_time") else "",
                        hours=flt(c.get("worked_hours"), 2), ot=flt(c.get("calc_ot"), 2), short=flt(c.get("short_hours"), 2) if has else 0,
                        note=c.get("warning") or "")
+            if carried:
+                row.note = _("These punches belong to a session that started on an earlier day (see the rows above)")
             if c.get("missing_punch"):
                 row.note = "; ".join(x for x in (_("Missing punch"), row.note) if x)
         if row.status in ("Present", "Short Leave", _("Present")):
@@ -89,9 +93,9 @@ def execute(filters=None):
         {"label": _("Days present"), "value": totals.present, "indicator": "Green", "datatype": "Int"},
         {"label": _("Absent / no punch"), "value": totals.absent, "indicator": "Red", "datatype": "Int"},
         {"label": _("Missing punch"), "value": totals.missing, "indicator": "Orange", "datatype": "Int"},
-        {"label": _("Hours"), "value": flt(totals.hours, 2), "datatype": "Float"},
-        {"label": _("OT hrs"), "value": flt(totals.ot, 2), "datatype": "Float"},
-        {"label": _("Short hrs"), "value": flt(totals.short, 2), "datatype": "Float"},
+        {"label": _("Hours"), "value": f"{flt(totals.hours, 2):.2f}", "datatype": "Data"},
+        {"label": _("OT hrs"), "value": f"{flt(totals.ot, 2):.2f}", "datatype": "Data"},
+        {"label": _("Short hrs"), "value": f"{flt(totals.short, 2):.2f}", "datatype": "Data"},
         {"label": _("Days from submitted markers"), "value": f"{totals.marked} / {n}", "datatype": "Data"},
     ]
     return columns, data, None, None, summary
@@ -138,16 +142,16 @@ def _label(p, devices):
 
 def get_columns():
     return [
-        {"fieldname": "date", "label": _("Date"), "fieldtype": "Date", "width": 100},
+        {"fieldname": "date", "label": _("Date"), "fieldtype": "Date", "width": 115},
         {"fieldname": "day", "label": _("Day"), "fieldtype": "Data", "width": 55},
         {"fieldname": "holiday", "label": _("Holiday"), "fieldtype": "Data", "width": 90},
         {"fieldname": "status", "label": _("Status"), "fieldtype": "Data", "width": 95},
         {"fieldname": "in_time", "label": _("IN"), "fieldtype": "Data", "width": 70},
         {"fieldname": "out_time", "label": _("OUT"), "fieldtype": "Data", "width": 90},
         {"fieldname": "hours", "label": _("Hrs"), "fieldtype": "Float", "precision": 2, "width": 70},
-        {"fieldname": "ot", "label": _("OT"), "fieldtype": "Float", "precision": 2, "width": 65},
-        {"fieldname": "short", "label": _("Short"), "fieldtype": "Float", "precision": 2, "width": 65},
-        {"fieldname": "punch_count", "label": _("Punches"), "fieldtype": "Int", "width": 75},
+        {"fieldname": "ot", "label": _("OT"), "fieldtype": "Float", "precision": 2, "width": 70},
+        {"fieldname": "short", "label": _("Short"), "fieldtype": "Float", "precision": 2, "width": 75},
+        {"fieldname": "punch_count", "label": _("Punches"), "fieldtype": "Int", "width": 85},
         {"fieldname": "punches", "label": _("All punches that day (time, device state, device)"), "fieldtype": "Data", "width": 330},
         {"fieldname": "source", "label": _("Source"), "fieldtype": "Data", "width": 160},
         {"fieldname": "note", "label": _("Note"), "fieldtype": "Data", "width": 260},
