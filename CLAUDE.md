@@ -439,10 +439,10 @@ frappe, erpnext and hrms will be upgraded later; SLHRM must survive that untouch
   handoff + branch-scoped/cutoff docs) carries an old PWA message → write a NEW, uniquely named message file for
   every commit and read `git log -1 --format=%B` BEFORE `git push`.
 
-## Handoff — current state (2026-11-20, v0.4.7, prod = upstream/master = dev)
+## Handoff — current state (2026-11-30, v0.4.8, prod = upstream/master = dev)
 - Audit trail of every phase: `~/slhrm_audit_20261108.md` (… "Phase 3.0 result", "Phase 3.0 completion after
   restart", "Phase 3.1 result", "Phase 3.2 result", "Phase 3.3 result", … "Phase 3.4 result"). Read the last sections before starting.
-- Version 0.4.7, agent 0.4.3 (`slhrm/__init__.py`, pyproject / setup.py / setup.cfg in step). Last deploy + restart
+- Version 0.4.8 (Monthly In / Out report, deploy + restart 2026-11-30 ~11:00 UTC), agent 0.4.3 (`slhrm/__init__.py`, pyproject / setup.py / setup.cfg in step). Last deploy + restart
   2026-11-20 06:55 UTC (+ fixture-only fix 1616ef1, migrate + clear-cache); all GILLSHR processes confirmed.
   Desk users: shakila@gillsfoods.com (HR Manager, HR User, Attendance Supervisor) and **hrassistant@gillsfoods.com — Madushi
   (HR Assistant only; must change password at first login)**.
@@ -796,3 +796,16 @@ frappe, erpnext and hrms will be upgraded later; SLHRM must survive that untouch
   must be in `install.SUPERVISOR_READ_DOCTYPES` AND have its standard rows copied by a **pre_model_sync patch** before the
   fixture sync (`after_migrate` runs too late). A doctype added later needs a NEW patch (patches run once) — see
   v0_4_7.hr_assistant_role and v0_4_7.hr_settings_read_base. Verified with a before / after snapshot: 0 rows lost by any role.
+
+## Monthly In / Out report (v0.4.8, Raj 2026-11-30)
+- Script Report "Monthly In Out" (`slhrm/report/monthly_in_out/`; sidebar label "Monthly In / Out", Time & Attendance after
+  Attendance Calendar; workspace link). Filters Employee + Month + Year → one row per day: IN, OUT (+1), Hrs, OT, Short, all raw
+  punches of the calendar day (repeats "×n"), holiday, status, source, note; summary cards.
+- IN / OUT: SUBMITTED marker row first (what payroll uses); else `attendance.compute_for_employees` for that day (the loader's own
+  pairing — never a second pairing algorithm). Report-only display rules: IN and OUT within TAP_MINUTES → OUT blank + "Single tap
+  only — missing OUT"; punches all in a session from an earlier day → blank status + note; future days blank.
+- Read-only; roles HR Manager / HR User / HR Assistant / Attendance Supervisor / System Manager; Employee read permission +
+  `api._check_branch_allowed(employee.branch)`. ref_doctype Attendance Marker → its JSON grants `report` (+ export) to HR Manager /
+  HR User / System Manager (Frappe's query_report requires has_permission(ref_doctype, "report")).
+- Known (not fixed): the marker's `compute_day_session` uses punch count, not tap count, so a double-pressed single tap gives
+  IN = OUT, 0 h and no missing-punch flag.
