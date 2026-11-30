@@ -1,0 +1,32 @@
+{
+ "doctype": "Report",
+ "name": "Monthly In Out",
+ "report_name": "Monthly In Out",
+ "ref_doctype": "Attendance Marker",
+ "report_type": "Script Report",
+ "module": "SLHRM",
+ "is_standard": "Yes",
+ "disabled": 0,
+ "add_total_row": 0,
+ "prepared_report": 0,
+ "columns": [],
+ "filters": [],
+ "roles": [
+  {
+   "role": "HR Manager"
+  },
+  {
+   "role": "HR User"
+  },
+  {
+   "role": "HR Assistant"
+  },
+  {
+   "role": "Attendance Supervisor"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "modified": "2026-11-30 12:00:00.000000"
+}
