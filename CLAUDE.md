@@ -439,10 +439,10 @@ frappe, erpnext and hrms will be upgraded later; SLHRM must survive that untouch
   handoff + branch-scoped/cutoff docs) carries an old PWA message → write a NEW, uniquely named message file for
   every commit and read `git log -1 --format=%B` BEFORE `git push`.
 
-## Handoff — current state (2026-11-30, v0.4.8, prod = upstream/master = dev)
+## Handoff — current state (2026-12-02, v0.4.9, prod = upstream/master = dev)
 - Audit trail of every phase: `~/slhrm_audit_20261108.md` (… "Phase 3.0 result", "Phase 3.0 completion after
   restart", "Phase 3.1 result", "Phase 3.2 result", "Phase 3.3 result", … "Phase 3.4 result"). Read the last sections before starting.
-- Version 0.4.8 (Monthly In / Out report, deploy + restart 2026-11-30 ~11:00 UTC), agent 0.4.3 (`slhrm/__init__.py`, pyproject / setup.py / setup.cfg in step). Last deploy + restart
+- Version 0.4.9 (device log .dat import, deploy + restart 2026-12-02 ~14:58 UTC), agent 0.4.3 (`slhrm/__init__.py`, pyproject / setup.py / setup.cfg in step). Last deploy + restart
   2026-11-20 06:55 UTC (+ fixture-only fix 1616ef1, migrate + clear-cache); all GILLSHR processes confirmed.
   Desk users: shakila@gillsfoods.com (HR Manager, HR User, Attendance Supervisor) and **hrassistant@gillsfoods.com — Madushi
   (HR Assistant only; must change password at first login)**.
@@ -809,3 +809,13 @@ frappe, erpnext and hrms will be upgraded later; SLHRM must survive that untouch
   HR User / System Manager (Frappe's query_report requires has_permission(ref_doctype, "report")).
 - Known (not fixed): the marker's `compute_day_session` uses punch count, not tap count, so a double-pressed single tap gives
   IN = OUT, 0 h and no missing-punch flag.
+
+## Device log file (.dat) import (v0.4.9, Raj 2026-12-02)
+- Fallback when a network read fails (BRITISHPUB 28 Nov – 2 Dec: TCP reset until the device was restarted on site; later
+  reads stall part-way through the 13k-record log). `slhrm/biometric_dat.py`; Biometric Device form "Safe to clear → Import
+  device log file (.dat)" (SYNC_ROLES). USB export of the ZKTeco attendance log (1_attlog.dat; .txt accepted).
+- Line: `<uid>\t<YYYY-MM-DD HH:MM:SS device time>\t<11>\t<punch state>\t<verify>\t<0>` — column 4 = device_punch_state, column 5 =
+  verify_mode (checked against agent-stored BRITISHPUB rows) → same punch_key as the agent, so synced records are duplicates.
+  Import = `biometric._ingest_one` (never a second storage path). Preview has no writes and warns when the file barely
+  overlaps the device's stored punches (file from another device). Never import a file on a device it did not come from.
+- Uploading / discarding a file adds Frappe's own Attachment / Attachment Removed Comments on the device (normal trail).
