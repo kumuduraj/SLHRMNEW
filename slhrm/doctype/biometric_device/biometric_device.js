@@ -33,6 +33,62 @@ frappe.ui.form.on("Biometric Device", {
 			frm.add_custom_button(__("Sync Now"), () => {
 				slhrm.device_sync.start({ [frm.doc.name]: frm.doc.device_name }, () => frm.reload_doc());
 			});
+			frm.add_custom_button(__("Import device log file (.dat)"), () => slhrm_import_dat(frm), __("Safe to clear"));
 		}
 	},
 });
+
+// v0.4.9: USB export of the device attendance log (e.g. 1_attlog.dat, or renamed .txt) → preview → apply.
+function slhrm_import_dat(frm) {
+	const esc = frappe.utils.escape_html;
+	const call = (method, file) => frappe.xcall(`slhrm.biometric_dat.${method}`, { serial: frm.doc.name, file_name: file.name });
+	new frappe.ui.FileUploader({
+		doctype: frm.doctype,
+		docname: frm.doc.name,
+		folder: "Home/Attachments",
+		make_attachments_public: false,
+		allow_multiple: false,
+		restrictions: { allowed_file_types: [".dat", ".txt"] },
+		on_success(file) {
+			frappe.dom.freeze(__("Reading the file…"));
+			call("preview", file).then((s) => {
+				frappe.dom.unfreeze();
+				const rows = (s.new_per_day || []).map(([d, n]) => `<tr><td>${frappe.datetime.str_to_user(d)}</td><td class="text-right">${n}</td></tr>`).join("");
+				const html = `
+					${s.warning ? `<div class="alert alert-warning">${esc(s.warning)}</div>` : ""}
+					<table class="table table-condensed table-bordered" style="margin-bottom:8px">
+						<tr><td>${__("Records in the file")}</td><td class="text-right">${s.records}</td></tr>
+						<tr><td>${__("Before the cutoff (not stored)")}</td><td class="text-right">${s.before_cutoff}</td></tr>
+						<tr><td>${__("Already in HRM")}</td><td class="text-right">${s.already_stored}</td></tr>
+						<tr><td><b>${__("New — will be imported")}</b></td><td class="text-right"><b>${s.new}</b></td></tr>
+						<tr><td>${__("Unreadable lines")}</td><td class="text-right">${s.bad_lines}</td></tr>
+					</table>
+					<div class="text-muted small">${__("Period from the cutoff: {0} → {1}", [esc(s.first || "-"), esc(s.last || "-")])}</div>
+					${s.unmatched_count ? `<div class="small" style="margin-top:6px">${__("Device user ids without an employee (stored as Unmatched): {0}", [esc(s.unmatched_ids.join(", "))])}</div>` : ""}
+					${rows ? `<details style="margin-top:8px"><summary>${__("New records per day")}</summary><table class="table table-condensed">${rows}</table></details>` : ""}
+					${s.bad_lines ? `<details style="margin-top:8px"><summary>${__("Unreadable lines")}</summary><pre class="small">${esc(s.bad_sample.map((b) => b.line + ": " + b.text).join("\n"))}</pre></details>` : ""}`;
+				const d = new frappe.ui.Dialog({
+					title: __("Import device log — {0}", [esc(frm.doc.device_name || frm.doc.name)]),
+					fields: [{ fieldtype: "HTML", fieldname: "summary", options: html }],
+					primary_action_label: s.new ? __("Import {0} records", [s.new]) : __("Close"),
+					primary_action() {
+						if (!s.new) { d.hide(); call("discard", file); return; }
+						d.hide();
+						frappe.dom.freeze(__("Importing…"));
+						call("apply", file).then((r) => {
+							frappe.dom.unfreeze();
+							const c = r.result || {};
+							frappe.msgprint({ title: __("Device log imported"), indicator: "green",
+								message: __("Inserted {0}, unmatched {1}, errors {2}. The file is kept on this device (Attachments).",
+									[c.inserted || 0, c.unknown_employee || 0, c.error || 0]) });
+							frm.reload_doc();
+						}).catch(() => frappe.dom.unfreeze());
+					},
+					secondary_action_label: __("Cancel"),
+					secondary_action() { d.hide(); call("discard", file); },
+				});
+				d.show();
+			}).catch(() => { frappe.dom.unfreeze(); call("discard", file).catch(() => {}); });
+		},
+	});
+}
