@@ -441,10 +441,10 @@ frappe, erpnext and hrms will be upgraded later; SLHRM must survive that untouch
   handoff + branch-scoped/cutoff docs) carries an old PWA message → write a NEW, uniquely named message file for
   every commit and read `git log -1 --format=%B` BEFORE `git push`.
 
-## Handoff — current state (2026-12-03, v0.4.10, prod = upstream/master = dev)
+## Handoff — current state (2026-12-03, v0.4.11, prod = upstream/master = dev)
 - Audit trail of every phase: `~/slhrm_audit_20261108.md` (… "Phase 3.0 result", "Phase 3.0 completion after
   restart", "Phase 3.1 result", "Phase 3.2 result", "Phase 3.3 result", … "Phase 3.4 result"). Read the last sections before starting.
-- Version 0.4.10 (worksheet: employer EPF 12% / ETF 3% after APIT, 2026-12-03); 0.4.9 (device log .dat import, deploy + restart 2026-12-02 ~14:58 UTC), agent 0.4.3 (`slhrm/__init__.py`, pyproject / setup.py / setup.cfg in step). Last deploy + restart
+- Version 0.4.11 (Biometric Punch Log list: Punch Date filter, 2026-12-03); 0.4.10 (worksheet: employer EPF 12% / ETF 3% after APIT, 2026-12-03); 0.4.9 (device log .dat import, deploy + restart 2026-12-02 ~14:58 UTC), agent 0.4.3 (`slhrm/__init__.py`, pyproject / setup.py / setup.cfg in step). Last deploy + restart
   2026-11-20 06:55 UTC (+ fixture-only fix 1616ef1, migrate + clear-cache); all GILLSHR processes confirmed.
   Desk users: shakila@gillsfoods.com (HR Manager, HR User, Attendance Supervisor) and **hrassistant@gillsfoods.com — Madushi
   (HR Assistant only; must change password at first login)**.
@@ -821,3 +821,9 @@ frappe, erpnext and hrms will be upgraded later; SLHRM must survive that untouch
   Import = `biometric._ingest_one` (never a second storage path). Preview has no writes and warns when the file barely
   overlaps the device's stored punches (file from another device). Never import a file on a device it did not come from.
 - Uploading / discarding a file adds Frappe's own Attachment / Attachment Removed Comments on the device (normal trail).
+
+## Biometric Punch Log — Punch Date filter (v0.4.11, Raj 2026-12-03)
+- `biometric_punch_log_list.js`: `custom_filter_configs` adds a DateRange "Punch Date" (fieldname `punch_time`, condition
+  Between) to the list's standard filter bar. Frappe stretches date bounds on a Datetime field to the whole day
+  (`db_query.get_between_date_filter`), so a single day = pick the same date twice. No schema change, no new field.
+  A single Date control would NOT work: get_standard_filters sends a string, and Between with a non-list value falls back to today.
