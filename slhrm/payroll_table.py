@@ -18,8 +18,9 @@ Layout (left -> right):
   DEDUCTIONS: fixed columns (Death Donation, No Pay, Other Deduction, Salary Advance, Personal Loan,
             Staff Bill, EPF Employee 8%, APIT), then other deduction components (+ Loan if > 0). The APIT cell is the
             row's apit_amount (APIT incl. worksheet OT), not the preview value. |
-  TOTAL DED | NET PAY |
-  EMPLOYER (statistical components, e.g. employer EPF 12% / ETF 3%; collapsible in the form)
+  EMPLOYER (not deducted): statistical components, e.g. employer EPF 12% / ETF 3% — right after APIT, always
+            shown (v0.4.10, Raj 2026-12-03); never part of TOTAL DED or NET PAY. |
+  TOTAL DED | NET PAY
 Missing values are None (shown as "-"). Totals sum money and hours only (not rates or day counts).
 """
 import json
@@ -29,6 +30,7 @@ from frappe.utils import flt
 NO_TOTAL = {"ot_rate", "total_working_days", "payment_days", "lwp_days", "no_pay_days"}  # money + hours only
 OT_KEYS = ("ot_hours", "short_hours", "net_ot_hours", "short_balance", "ot_rate", "ot_amount")
 NO_PAY_KEYS = ("no_pay_days", "no_pay_amount")
+EMPLOYER_LABEL = "EMPLOYER (not deducted)"
 
 
 def _get(row, key):
@@ -111,11 +113,11 @@ def build_table(rows):
         {"key": "deductions", "label": "DEDUCTIONS",
          "columns": [{"key": f"D::{c}", "label": c, "type": "currency", "tooltip": tip(c)} for c in ded_comps]
          + ([{"key": "loan_deduction", "label": "Loan", "type": "currency"}] if has_loan else [])},
+        {"key": "employer", "label": EMPLOYER_LABEL,
+         "columns": [{"key": f"ER::{c}", "label": c, "type": "currency",
+                      "tooltip": f"{c} — paid by the employer; not in TOTAL DED or NET PAY"} for c in emp_comps]},
         {"key": "total_ded", "label": "", "columns": [{"key": "total_deduction", "label": "TOTAL DED", "type": "currency"}]},
         {"key": "net", "label": "", "columns": [{"key": "net_pay", "label": "NET PAY", "type": "currency"}]},
-        {"key": "employer", "label": "EMPLOYER", "collapsible": 1,
-         "columns": [{"key": f"ER::{c}", "label": c, "type": "currency",
-                      "tooltip": f"{c} — employer contribution (statistical, not in net pay)"} for c in emp_comps]},
     ]
     groups = [g for g in groups if g["columns"]]
     columns = [dict(c, group=g["key"]) for g in groups for c in g["columns"]]

@@ -405,10 +405,11 @@ function build_table(rows) {
         { key: 'gross', label: '', columns: [{ key: 'total_earning', label: 'GROSS', type: 'currency' }] },
         { key: 'deductions', label: 'DEDUCTIONS', columns: ded.map(c => ({ key: 'D::' + c, label: c, type: 'currency', tooltip: tip(c) }))
             .concat(has_loan ? [{ key: 'loan_deduction', label: 'Loan', type: 'currency' }] : []) },
+        // v0.4.10: employer EPF 12% / ETF 3% right after APIT, always shown; never in TOTAL DED / NET PAY
+        { key: 'employer', label: __('EMPLOYER (not deducted)'), columns: emp.map(c => ({
+            key: 'ER::' + c, label: c, type: 'currency', tooltip: c + ' — ' + __('paid by the employer; not in TOTAL DED or NET PAY') })) },
         { key: 'total_ded', label: '', columns: [{ key: 'total_deduction', label: 'TOTAL DED', type: 'currency' }] },
-        { key: 'net', label: '', columns: [{ key: 'net_pay', label: 'NET PAY', type: 'currency' }] },
-        { key: 'employer', label: 'EMPLOYER', collapsible: 1, columns: emp.map(c => ({
-            key: 'ER::' + c, label: c, type: 'currency', tooltip: c + ' — employer contribution (statistical, not in net pay)' })) }
+        { key: 'net', label: '', columns: [{ key: 'net_pay', label: 'NET PAY', type: 'currency' }] }
     ].filter(g => g.columns.length);
     const columns = [];
     groups.forEach(g => g.columns.forEach(c => columns.push(Object.assign({ group: g.key }, c))));
@@ -468,27 +469,6 @@ const GROUP_STYLE = {
 };
 
 
-// EMPLOYER group toggle: per user, in this browser (localStorage `slhrm_pw_employer` = {user: 0|1});
-// default collapsed. Storage can throw (private mode, blocked) -> fall back to the in-memory value.
-const EMPLOYER_KEY = 'slhrm_pw_employer';
-
-function employer_expanded(frm) {
-    try {
-        const m = JSON.parse(localStorage.getItem(EMPLOYER_KEY) || '{}');
-        if (frappe.session.user in m) return !!m[frappe.session.user];
-    } catch (e) { /* storage unavailable */ }
-    return !!frm._show_employer;
-}
-
-function set_employer_expanded(frm, value) {
-    frm._show_employer = !!value;
-    try {
-        const m = JSON.parse(localStorage.getItem(EMPLOYER_KEY) || '{}');
-        m[frappe.session.user] = value ? 1 : 0;
-        localStorage.setItem(EMPLOYER_KEY, JSON.stringify(m));
-    } catch (e) { /* storage unavailable: in-memory only */ }
-}
-
 // number cells never wrap; the table scrolls horizontally inside .pw-scroll
 const TABLE_CSS = '<style>' +
     '.pw-table td.pw-num, .pw-table th.pw-num { white-space: nowrap; text-align: right; }' +
@@ -516,10 +496,7 @@ function render_payroll_table(frm) {
     }
 
     const t = build_table(employees);
-    const show_employer = employer_expanded(frm);
-    // decide by GROUP key: only t.columns carry c.group, the g.columns used for headers do not
-    const in_view = group_key => group_key !== 'employer' || show_employer;
-    const cols = t.columns.filter(c => in_view(c.group));
+    const cols = t.columns;
     const ot_editable = can_edit_ot(frm);
     const esc = frappe.utils.escape_html;
     const errors = employees.filter(e => e.row_error).length;
@@ -540,16 +517,12 @@ function render_payroll_table(frm) {
         html += '<div class="alert alert-danger" style="margin:5px 0;">' +
             __('{0} row(s) could not be calculated (red). Submit is blocked until they are fixed — then use Refresh Salary Data.', [errors]) + '</div>';
     }
-    if (t.groups.some(g => g.key === 'employer')) {
-        html += '<div style="margin:4px 0;"><a class="toggle-employer" style="cursor:pointer;">' +
-            (show_employer ? '▾ ' + __('Hide employer contributions') : '▸ ' + __('Show employer contributions (EPF / ETF)')) + '</a></div>';
-    }
     html += '<div class="pw-scroll" style="overflow:auto; max-height:70vh; margin:5px 0; border:1px solid #d1d8dd;">';
     html += '<table class="table table-bordered table-sm pw-table" style="font-size:12px; border-collapse:separate; border-spacing:0; margin:0;">';
 
     // header row 1: groups (sticky)
     html += '<thead><tr>';
-    t.groups.filter(g => in_view(g.key)).forEach(g => {
+    t.groups.forEach(g => {
         const n = g.columns.length;
         const bg = GROUP_STYLE[g.key] || '#1a237e';
         if (g.key === 'info') {
@@ -565,7 +538,7 @@ function render_payroll_table(frm) {
         }
     });
     html += '</tr><tr>';
-    t.groups.filter(g => g.label && g.key !== 'info' && in_view(g.key)).forEach(g => g.columns.forEach(c => {
+    t.groups.filter(g => g.label && g.key !== 'info').forEach(g => g.columns.forEach(c => {
         const bg = GROUP_STYLE[g.key];
         html += '<th' + (g.key === 'employer' ? ' class="pw-er"' : '') + ' title="' + esc(c.tooltip || '') + '" style="position:sticky; top:28px; z-index:3; color:white; text-align:center; font-size:11px; min-width:' + (c.key.indexOf('::') > 0 ? 110 : 70) + 'px; background:' + bg + '; opacity:0.92;">' + esc(c.label) + '</th>';
     }));
@@ -603,14 +576,10 @@ function render_payroll_table(frm) {
     html += '<p class="text-muted small">' +
         __('Salary columns are HRMS Salary Slip previews (structure, payment days / LWP, Additional Salary, package overrides) — calculated on the server, never saved. Gross = HRMS gross + OT. "-" = component not on that employee\'s slip.') +
         '<br>' + __('OT Amount = Net OT Hrs (OT − Short) × OT Rate (Basic / 200 × 1.5). Short balance is information only. No Pay Amount (No Pay days × per-day rate) is already inside DEDUCTIONS / No Pay and lowers the EPF base and APIT.') +
+        '<br>' + __('EMPLOYER (not deducted): EPF 12% / ETF 3% paid by the company — not in TOTAL DED or NET PAY.') +
         '<br>' + __('Tax/statutory components are calculated on the final Salary Slip including OT.') + '</p>';
 
     wrapper.$wrapper.html(html);
-
-    wrapper.$wrapper.find('.toggle-employer').on('click', () => {
-        set_employer_expanded(frm, !employer_expanded(frm));
-        render_payroll_table(frm);
-    });
 
     // OT inline edit -> server recalculates OT + totals (no preview rebuild)
     wrapper.$wrapper.find('.ot-input').on('change', function() {

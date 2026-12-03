@@ -161,18 +161,20 @@ frappe, erpnext and hrms will be upgraded later; SLHRM must survive that untouch
 - Employee Salary Package overrides (`overrides/salary_slip.py`) must never include the OT components.
 - **Employee Salary Package: SSA.base = SUM of all package earning overrides — intended (Raj,
   2026-11-08).** Don't change it. Since v0.0.9 EPF/ETF no longer use `base` (see EPF / ETF below).
-- **Worksheet table** (component columns, OT, Gross, deductions, Total Ded, Net, EMPLOYER group) is
+- **Worksheet table** (component columns, OT, Gross, deductions, EMPLOYER group, Total Ded, Net) is
   defined once in `slhrm/payroll_table.py` (print format jinja method `worksheet_table`, Excel
   `download_worksheet_xlsx`) and mirrored by `build_table` in `payroll_worksheet.js` — change both.
   Rows render from `components_json` (stored HRMS preview breakdown), never recomputed.
-  Desk table: EMPLOYER group collapsed by default; toggle per user in localStorage `slhrm_pw_employer`
-  (`{user: 0|1}`, try/catch). Group visibility is decided by the GROUP key for header row 1, header
-  row 2, body and totals alike. Number cells (`pw-num`, currency `pw-money`) are nowrap + right-aligned;
+  Desk table: EMPLOYER group "EMPLOYER (not deducted)" right after DEDUCTIONS (APIT), always shown (v0.4.10;
+  the old collapse toggle / localStorage `slhrm_pw_employer` is gone). Number cells (`pw-num`, currency `pw-money`) are nowrap + right-aligned;
   the table scrolls inside `.pw-scroll`. Print format: `white-space: nowrap` on all cells.
 - **Statistical components** (statistical_component / do_not_include_in_total, e.g. employer EPF 12%,
   ETF 3%): HRMS v16 evaluates them but never adds slip rows, and resets `slip.data` per pass. The
   preview re-runs HRMS's own `add_structure_component()` on a copy of the context to read them. They
   appear ONLY in the EMPLOYER group — never in Total Ded / Net.
+- **v0.4.10 (Raj 2026-12-03): "EPF Employer 12% / ETF Employer 3% should be shown in payroll worksheet after APIT"** →
+  group order … DEDUCTIONS (… EPF Employee 8%, APIT) | EMPLOYER (not deducted) | TOTAL DED | NET PAY in desk, print and
+  Excel (`payroll_table.EMPLOYER_LABEL`; JS mirror). Values unchanged (statutory.employer_lines via components_json).
 
 ## Employee Salary Package (v0.0.10) — effective dating
 - Every amount change applies from **Effective From** (reqd; **must be the 1st of a month** — validated on
@@ -439,10 +441,10 @@ frappe, erpnext and hrms will be upgraded later; SLHRM must survive that untouch
   handoff + branch-scoped/cutoff docs) carries an old PWA message → write a NEW, uniquely named message file for
   every commit and read `git log -1 --format=%B` BEFORE `git push`.
 
-## Handoff — current state (2026-12-02, v0.4.9, prod = upstream/master = dev)
+## Handoff — current state (2026-12-03, v0.4.10, prod = upstream/master = dev)
 - Audit trail of every phase: `~/slhrm_audit_20261108.md` (… "Phase 3.0 result", "Phase 3.0 completion after
   restart", "Phase 3.1 result", "Phase 3.2 result", "Phase 3.3 result", … "Phase 3.4 result"). Read the last sections before starting.
-- Version 0.4.9 (device log .dat import, deploy + restart 2026-12-02 ~14:58 UTC), agent 0.4.3 (`slhrm/__init__.py`, pyproject / setup.py / setup.cfg in step). Last deploy + restart
+- Version 0.4.10 (worksheet: employer EPF 12% / ETF 3% after APIT, 2026-12-03); 0.4.9 (device log .dat import, deploy + restart 2026-12-02 ~14:58 UTC), agent 0.4.3 (`slhrm/__init__.py`, pyproject / setup.py / setup.cfg in step). Last deploy + restart
   2026-11-20 06:55 UTC (+ fixture-only fix 1616ef1, migrate + clear-cache); all GILLSHR processes confirmed.
   Desk users: shakila@gillsfoods.com (HR Manager, HR User, Attendance Supervisor) and **hrassistant@gillsfoods.com — Madushi
   (HR Assistant only; must change password at first login)**.
