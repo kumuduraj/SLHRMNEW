@@ -27,7 +27,8 @@
    "label": "Employee Name",
    "fetch_from": "employee.employee_name",
    "read_only": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "employee_number",
@@ -35,7 +36,8 @@
    "label": "Employee Number",
    "read_only": 1,
    "in_list_view": 1,
-   "description": "Employee number of the matched employee."
+   "description": "Employee number of the matched employee.",
+   "in_standard_filter": 1
   },
   {
    "fieldname": "column_break_1",
@@ -213,5 +215,5 @@
    "import": 1
   }
  ],
- "modified": "2026-11-20 13:00:00.000000"
+ "modified": "2026-12-03 17:30:00.000000"
 }

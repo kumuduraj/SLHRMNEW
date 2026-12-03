@@ -827,3 +827,6 @@ frappe, erpnext and hrms will be upgraded later; SLHRM must survive that untouch
   Between) to the list's standard filter bar. Frappe stretches date bounds on a Datetime field to the whole day
   (`db_query.get_between_date_filter`), so a single day = pick the same date twice. No schema change, no new field.
   A single Date control would NOT work: get_standard_filters sends a string, and Between with a non-list value falls back to today.
+- Same request: Employee Name and Employee Number are standard filters too (`in_standard_filter` in our DocType JSON; Data
+  fields → "like" search). Punches copy employee_number at match time — an employee without a number (HR-EMP-00155 / -00156 on
+  2026-12-03) has empty numbers on their punches.
