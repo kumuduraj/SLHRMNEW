@@ -122,6 +122,7 @@ def apply_blocks(serial, unblocked=()):
                 out["kept_matched"] += 1
             elif r.processing_status == "Pending":
                 frappe.db.set_value(PUNCH, r.name, {"employee": None, "employee_name": None, "employee_number": None,
+                                                    "branch": punch_branch(serial=serial),
                                                     "processing_status": "Unmatched", "match_reason": b.reason})
                 out["unmatched"] += 1
             elif r.processing_status == "Unmatched" and r.match_reason != b.reason:
@@ -183,6 +184,14 @@ def start_datetime():
     """SLHRM Settings biometric_start_date as a datetime (00:00 site time), or None."""
     d = frappe.db.get_single_value(SETTINGS, "biometric_start_date")
     return datetime.combine(getdate(d), datetime.min.time()) if d else None
+
+
+def punch_branch(employee=None, serial=None):
+    """Biometric Punch Log.branch (v0.4.11): the matched employee's branch, else the device's branch."""
+    branch = frappe.db.get_value("Employee", employee, "branch") if employee else None
+    if not branch and serial:
+        branch = frappe.db.get_value(DEVICE, serial, "branch")
+    return branch or None
 
 
 def get_device(serial):
@@ -251,6 +260,7 @@ def _ingest_one(device, p, site_tz, agent, cache):
             "employee": emp.name if emp else None,
             "employee_name": emp.employee_name if emp else None,
             "employee_number": emp.employee_number if emp else None,
+            "branch": punch_branch(emp.name if emp else None, device.name),
             "punch_time": site_time,
             "punch_type": PUNCH_TYPES.get(state, "IN"),
             "processing_status": "Pending" if emp else "Unmatched",
@@ -558,6 +568,7 @@ def rematch(device_user_id=None, by_number=None):
                 frappe.db.set_value(PUNCH, r.name, {
                     "employee": emp.name, "employee_name": emp.employee_name, "match_reason": match_reason_for(emp),
                     "employee_number": emp.employee_number, "processing_status": "Pending",
+                    "branch": punch_branch(emp.name, serial),
                 })
                 matched += 1
             elif cstr(r.match_reason) != cstr(reason):

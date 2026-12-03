@@ -9,6 +9,9 @@ class BiometricPunchLog(Document):
         self._validate_employee()
         self._validate_punch_time()
         self._check_duplicate_punch()
+        if not self.branch:
+            from slhrm.biometric import punch_branch
+            self.branch = punch_branch(self.employee, self.device_serial)
 
     def _validate_employee(self):
         # device records (punch_key set) may be stored unmatched; manual entries need an employee

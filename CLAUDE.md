@@ -830,3 +830,9 @@ frappe, erpnext and hrms will be upgraded later; SLHRM must survive that untouch
 - Same request: Employee Name and Employee Number are standard filters too (`in_standard_filter` in our DocType JSON; Data
   fields → "like" search). Punches copy employee_number at match time — an employee without a number (HR-EMP-00155 / -00156 on
   2026-12-03) has empty numbers on their punches.
+- **Branch filter (same day, Raj "need branch also"):** new read-only field `Biometric Punch Log.branch` (Link Branch, standard
+  filter, indexed, `ignore_user_permissions` = 1 so Branch User Permissions do NOT start hiding punches) = the matched
+  employee's branch, else the device's branch (`biometric.punch_branch`). Set on every write path: `_ingest_one` insert (agent,
+  .dat import), `rematch` (match), `apply_blocks` (unmatch -> device branch), controller `validate` when empty (legacy device_punch
+  endpoints, manual entries). Patch `v0_4_11.punch_branch` backfilled existing rows (our table only). Value is fixed at match time:
+  a later branch transfer does not move old punches (same as employee_number).
